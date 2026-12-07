@@ -49,6 +49,14 @@ def main() -> None:
     import streamlit as st
 
     st.set_page_config(page_title="SkinMatch", layout="wide")
+    st.markdown(
+        """<style>
+        header[data-testid="stHeader"] {display: none;}
+        footer {display: none;}
+        .block-container, [data-testid="stMainBlockContainer"] {padding: 0 !important; max-width: 100% !important;}
+        </style>""",
+        unsafe_allow_html=True,
+    )
     st.iframe(render_skinmatch(), height="content")
 
 
