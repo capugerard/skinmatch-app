@@ -320,7 +320,7 @@ select:focus-visible { outline: 2px solid #765397; outline-offset: 3px; }
             <li><button type="button" data-step="4" disabled>Results</button></li>
           </ol>
         </nav>
-        <p class="load-status" id="load-status" role="status">Loading the catalogue…</p>
+        <p class="load-status" id="load-status" role="status">Loading products…</p>
         <section id="category-panel" class="panel" aria-labelledby="category-title" hidden>
           <h2 id="category-title" tabindex="-1">What are you comparing?</h2>
           <div id="categories" class="category-options"></div>
@@ -342,7 +342,7 @@ select:focus-visible { outline: 2px solid #765397; outline-offset: 3px; }
               </label>
                 <div class="select-wrap">
                   <label for="picker-sort" class="sr-only">Sort product list</label>
-                  <select id="picker-sort"><option value="catalogue">Catalogue order</option><option value="price">Price per mL</option></select>
+                  <select id="picker-sort"><option value="catalogue">Default order</option><option value="price">Price per mL</option></select>
                 </div>
               </div>
               <div id="catalogue-list" class="catalogue-list" role="list" aria-label="Matching products"></div>
@@ -381,10 +381,10 @@ select:focus-visible { outline: 2px solid #765397; outline-offset: 3px; }
     <ol class="usage-steps">
       <li>Choose a product category and your skin type.</li>
       <li>Search for two or three products and add them to your shortlist. Compare the package prices and prices for the same volume.</li>
-      <li>Open <strong>See results</strong> and choose <strong>Rank by</strong> to compare overall complaints or a specific concern. Products with fewer expected complaint mentions come first.</li>
+      <li>Open <strong>See results</strong> and choose <strong>Rank by</strong> to compare overall complaints or a specific concern. Products whose reviews mention complaints less often come first.</li>
       <li>Choose <strong>Find similar products</strong> to see ingredient matches and add one to the comparison.</li>
     </ol>
-    <p class="method-note">An above-average warning refers to estimated complaint mentions for that skin type and product category. Rankings use products with at least 20 eligible training reviews for your skin type.</p>
+    <p class="method-note">The complaint rate is an estimate, based on past reviews, of how often people with your skin type mention a complaint. “Higher than average” means this complaint comes up more often than for the average product in the same category. A product is ranked only if at least 20 people with your skin type reviewed it.</p>
   </dialog>
   <dialog id="project" aria-labelledby="project-title">
     <div class="method-top"><h2 id="project-title">About the project</h2><form method="dialog"><button class="icon-close" aria-label="Close" autofocus>×</button></form></div>
@@ -472,7 +472,7 @@ function priceLines(product) {
   const packageLine = [currency(product.price), product.size].filter(Boolean).join(' · ');
   if (price == null) return '<span class="price-main">' + currency(product.price) + '</span>' +
     (product.size ? '<span class="price-package">' + esc(product.size) + '</span>' : '') +
-    '<span class="price-package">Volume price unavailable</span>';
+    '<span class="price-package">Price per mL not available</span>';
   return '<span class="price-main">' + currency(price) + ' / ' + unit + ' mL</span><span class="price-package">' + esc(packageLine) + '</span>';
 }
 
@@ -768,17 +768,17 @@ function buttonWith(control, id) {
 
 function productRow(product, estimate, place) {
   const rank = estimate?.rank;
-  const evidence = estimate ? count(estimate.n) + ' training reviews' : '—';
-  const reason = estimate && !rank ? 'Needs 20 reviews to rank' : '';
+  const evidence = estimate ? 'Based on ' + count(estimate.n) + (estimate.n === 1 ? ' review' : ' reviews') + ' from people with ' + state.skin + ' skin' : '—';
+  const reason = estimate && !rank ? 'Not ranked: needs at least 20 reviews' : '';
   return '<div class="result-grid ranking-row result-row" role="row">' +
     '<div class="product-title" role="cell">' + (rank ? '<span class="rank" aria-label="Shortlist position ' + place + '">' + place + '</span>' : '') +
     '<div><h3>' + esc(product.name) + '</h3><p class="brand-name">' + esc(product.brand) +
-    (rank ? ' · Category rank #' + rank : '') +
+    (rank ? ' · Ranked #' + rank + ' among ' + categories[product.category].name.toLowerCase() : '') +
     '</p><button type="button" class="text-button" data-alt="' + esc(product.id) + '">Find similar products</button></div></div>' +
-    '<div role="cell"><span class="cell-label">Estimated mentions</span><span class="data-value">' +
-    (rank ? percent(estimate.share) : 'Unranked') + '</span>' +
-    (rank && estimate.warning ? '<br><span class="warning">Above average</span>' : '') + '</div>' +
-    '<div role="cell" class="review-cell"><span class="cell-label">Review counts</span><span class="data-value">' + evidence +
+    '<div role="cell"><span class="cell-label">Complaint rate (estimated)</span><span class="data-value">' +
+    (rank ? percent(estimate.share) : 'Not ranked') + '</span>' +
+    (rank && estimate.warning ? '<br><span class="warning">Higher than average</span>' : '') + '</div>' +
+    '<div role="cell" class="review-cell"><span class="cell-label">Reviews</span><span class="data-value">' + evidence +
     '</span>' + (reason ? '<p class="cell-note">' + reason + '</p>' : '') + '</div>' +
     '<div role="cell"><span class="cell-label">Price</span>' + priceLines(product) + '</div></div>';
 }
@@ -786,16 +786,16 @@ function productRow(product, estimate, place) {
 function renderFormula(products) {
   const lists = products.map(product => new Set(product.ingredients.map(canonicalIngredient).filter(name => name !== 'water')));
   if (lists.some(list => !list.size)) {
-    $('#formula').innerHTML = '<details><summary>Compare listed ingredients</summary><p>Ingredient data is missing for at least one product.</p></details>';
+    $('#formula').innerHTML = '<details><summary>Compare ingredients</summary><p>The ingredient list is missing for at least one product.</p></details>';
     return;
   }
   const common = [...lists[0]].filter(name => lists.every(list => list.has(name)));
-  $('#formula').innerHTML = '<details><summary>Compare listed ingredients</summary><p><strong>' + common.length +
-    ' shared, excluding water</strong>' + (common.length ? ' · ' + esc(common.slice(0, 14).join(', ')) + (common.length > 14 ? ', and ' + (common.length - 14) + ' more' : '') : '') +
+  $('#formula').innerHTML = '<details><summary>Compare ingredients</summary><p><strong>These products have ' + common.length +
+    (common.length === 1 ? ' ingredient' : ' ingredients') + ' in common (water not counted)</strong>' + (common.length ? ' · ' + esc(common.slice(0, 14).join(', ')) + (common.length > 14 ? ', and ' + (common.length - 14) + ' more' : '') : '') +
     '</p><div class="unique">' + products.map((product, index) => {
       const distinct = [...lists[index]].filter(name => lists.every((list, i) => i === index || !list.has(name)));
-      return '<section><strong>' + esc(product.name) + '</strong><p>' + (distinct.length ? esc(distinct.slice(0, 5).join(', ')) +
-        (distinct.length > 5 ? ', and ' + (distinct.length - 5) + ' more' : '') : 'No unique listed ingredients within this shortlist.') + '</p></section>';
+      return '<section><strong>' + esc(product.name) + '</strong><p>' + (distinct.length ? 'Only in this product: ' + esc(distinct.slice(0, 5).join(', ')) +
+        (distinct.length > 5 ? ', and ' + (distinct.length - 5) + ' more' : '') : 'Every ingredient is also in another product on your list.') + '</p></section>';
     }).join('') + '</div></details>';
 }
 
@@ -815,20 +815,21 @@ function renderResults(focus = true) {
   }
   $('#concern').value = state.label;
   $('#benchmark').hidden = !observed;
-  $('#benchmark').textContent = observed ? 'Category average · ' + percent(observed.estimate.average) : '';
+  $('#benchmark').textContent = observed ? 'Average for ' + cat.name.toLowerCase() + ': ' + percent(observed.estimate.average) : '';
 
   const notice = $('#results-notice');
   if (!rankSets.has(state.category)) {
     notice.textContent = 'Rankings are currently unavailable for this category. You can still compare prices and ingredients.';
   } else if (ranked < rows.length) {
-    notice.textContent = 'A product needs 20 eligible training reviews for this skin type to appear in the ranking.';
+    notice.textContent = 'A product is ranked only if at least 20 people with ' + state.skin + ' skin reviewed it.';
   } else {
     notice.textContent = '';
   }
   notice.hidden = !notice.textContent;
-  $('#result-description').textContent = (ranked ? 'Sorted by estimated complaint mentions, lowest first. ' : '') + 'Prices in USD.';
+  $('#result-description').textContent = (ranked ? 'Sorted by complaint rate (' + concerns[state.label].toLowerCase() + '), lowest first. ' +
+    'The complaint rate is our estimate of how often reviews from people with ' + state.skin + ' skin mention this complaint. ' : '') + 'Prices in USD.';
   $('#result-cards').innerHTML = '<div class="result-list" role="table" aria-label="Product comparison"><div class="result-grid ranking-row result-labels" role="row">' +
-    '<span role="columnheader">Product</span><span role="columnheader">Estimated mentions</span><span role="columnheader">Review counts</span><span role="columnheader">Price</span></div>' +
+    '<span role="columnheader">Product</span><span role="columnheader">Complaint rate (estimated)</span><span role="columnheader">Reviews</span><span role="columnheader">Price</span></div>' +
     rows.map(({ product, estimate }, index) => productRow(product, estimate, index + 1)).join('') + '</div>';
   renderFormula(products);
   state.ready = true;
@@ -842,17 +843,17 @@ function alternativeDetails(match) {
   const inList = state.picked.includes(product.id);
   const fromRanking = prediction(product, 'any_complaint');
   const skin = fromRanking || match.skin?.[state.skin];
-  const evidence = skin?.n >= 20 && skin.share != null ? 'Overall estimate ' + percent(skin.share) + ' · ' +
-    count(skin.n) + ' training reviews' :
-    skin?.n != null && skin.n < 20 ? count(skin.n) + ' training reviews · Below ranking minimum' : 'Overall estimate unavailable';
+  const evidence = skin?.n >= 20 && skin.share != null ? percent(skin.share) + ' of reviews mention a complaint · based on ' +
+    count(skin.n) + ' reviews from people with ' + state.skin + ' skin' :
+    skin?.n != null && skin.n < 20 ? 'Only ' + count(skin.n) + (skin.n === 1 ? ' review' : ' reviews') + ' from people with ' + state.skin + ' skin, too few to rate' : 'No complaint rate available';
   const action = inList ? '<span class="alt-muted">In comparison</span>' :
     '<button type="button" class="text-button" data-add-alt="' + esc(product.id) + '">' +
     (state.picked.length < limit ? 'Add to comparison' : 'Replace selected product') + '</button>';
   return '<article class="alt-item"><div><p class="alt-title">' + esc(product.name) + '</p><p class="alt-muted">' +
     esc(product.brand) + '</p><p>' + priceLines(product) + '</p>' +
     (tags.length ? '<div class="alt-tags">' + tags.map(tag => '<span class="product-tag">' + esc(tag) + '</span>').join('') + '</div>' : '') +
-    '</div><div><p><strong>' + percent(similarity) + ' ingredient overlap</strong></p>' +
-    (shared.length ? '<p class="alt-muted">Shared: ' + esc(shared.join(', ')) + '</p>' : '') +
+    '</div><div><p><strong>' + percent(similarity) + ' similar ingredients</strong></p>' +
+    (shared.length ? '<p class="alt-muted">In common: ' + esc(shared.join(', ')) + '</p>' : '') +
     '<p class="alt-metrics">' + evidence + '</p></div>' + action + '</article>';
 }
 
@@ -865,16 +866,32 @@ function renderAlternatives(id, focus = true) {
   const box = $('#alternatives');
   box.innerHTML = '<header class="alt-header"><h3 id="alt-title" tabindex="-1">Similar to ' + esc(product.name) +
     '</h3><button type="button" class="icon-close" data-close-alt aria-label="Close alternatives">×</button></header>' +
-    '<p class="alt-caption">' + (exports ? 'Ingredient matches from the project export.' : 'Ingredient matches from the bundled catalogue.') +
-    ' Matches share listed ingredients and can differ in concentration, SPF, exfoliation, or fragrance.</p>' +
+    '<p class="alt-caption">Products with similar ingredients. They can still differ in strength, SPF, exfoliation or fragrance.</p>' +
     (matches.length ? '<div class="alt-list">' + matches.map(alternativeDetails).join('') + '</div>' :
-      '<p class="empty">No similar products were found for this listing.</p>');
+      '<p class="empty">No products with similar ingredients were found.</p>');
   box.hidden = false;
   if (focus) {
     $('#alt-title').focus({ preventScroll: true });
     box.scrollIntoView({ block: 'start' });
   }
 }
+
+// In-page links: scroll with JavaScript. Inside Streamlit's srcdoc iframe, "#id" links resolve
+// against the host app's URL, so following them would load another page instead of scrolling.
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const id = link.getAttribute('href').slice(1);
+  const target = id ? document.getElementById(id) : document.body;
+  if (!target) return;
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  target.scrollIntoView({ behavior, block: 'start' });
+  if (id) {
+    if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  }
+});
 
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
