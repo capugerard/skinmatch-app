@@ -49,7 +49,7 @@ def main() -> None:
     import streamlit as st
 
     st.set_page_config(page_title="SkinMatch", layout="wide")
-    st.iframe(render_skinmatch(), height="content", alt="SkinMatch skincare product comparison")
+    st.iframe(render_skinmatch(), height="content")
 
 
 if __name__ == "__main__":
