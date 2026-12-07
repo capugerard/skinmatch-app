@@ -54,6 +54,7 @@ def main() -> None:
         header[data-testid="stHeader"] {display: none;}
         footer {display: none;}
         .block-container, [data-testid="stMainBlockContainer"] {padding: 0 !important; max-width: 100% !important;}
+        [data-testid="stVerticalBlock"] {gap: 0 !important;}
         </style>""",
         unsafe_allow_html=True,
     )
