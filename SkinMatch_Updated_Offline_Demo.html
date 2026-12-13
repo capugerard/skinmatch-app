@@ -368,6 +368,7 @@ select:focus-visible { outline: 2px solid #765397; outline-offset: 3px; }
           <div class="notice" id="results-notice" hidden></div>
           <p class="result-description" id="result-description" aria-live="polite"></p>
           <div id="result-cards"></div>
+          <p class="result-description">SkinMatch shows what past reviewers reported. It is not medical advice.</p>
           <div id="formula" class="formula-section"></div>
           <div id="alternatives" class="alternatives" hidden></div>
           <div class="panel-footer"><button class="text-button" type="button" data-reset>Start over</button></div>
@@ -390,9 +391,13 @@ select:focus-visible { outline: 2px solid #765397; outline-offset: 3px; }
     <div class="method-top"><h2 id="project-title">About the project</h2><form method="dialog"><button class="icon-close" aria-label="Close" autofocus>×</button></form></div>
     <p class="project-credit"><strong>Capucine Gerard and Matyáš Horák</strong><br>University of St. Gallen (HSG)<br>Introduction to Machine Learning and Deep Learning</p>
     <dl>
+      <dt>Data</dt><dd>About 465,000 Sephora reviews of moisturisers, serums and cleansers. Gifted reviews are excluded.</dd>
+      <dt>Models</dt><dd>Model 1 finds complaints in reviews. Model 2 ranks products for each skin type.</dd>
       <dt>Finding complaints in reviews</dt><dd>Model 1 uses TF-IDF to turn words and short phrases into numbers. Logistic regression then flags complaints such as breakouts or irritation.</dd>
       <dt>Ranking products for a skin type</dt><dd>Model 2 is a random forest. It uses historical complaint rates, review counts, and product details to estimate how often a complaint would be mentioned, then ranks the products.</dd>
       <dt>Finding alternatives</dt><dd>SkinMatch compares ingredient lists to find similar products in the same category. Ingredient overlap describes what the products share. Concentrations and effects can differ.</dd>
+      <dt>Evaluation</dt><dd>In pairs of moisturisers, SkinMatch ranks the better product first 77% of the time. Ranking by median star rating does this 54% of the time.</dd>
+      <dt>Limits</dt><dd>Model 1 can misread negations, such as “I don’t smell anything”. The reviews come only from Sephora reviewers. A product is ranked only if it has at least 20 reviews from people with your skin type. SkinMatch is not medical advice.</dd>
     </dl>
   </dialog>
   <script id="skinmatch-server-data" type="application/json">{}</script>
